@@ -120,20 +120,30 @@ def is_captcha(page: Page) -> bool:
     return False
 
 
-MAX_EMPTY_RETRIES = 3
+# 翻页后给页面渲染的缓冲时间；出现空结果时刷新当前页 1 次，仍空就正常结束
+SETTLE_SECONDS = 2.0
+MAX_EMPTY_RELOADS = 1
 
 
-def load_page(page: Page, url: str, config: FilterConfig) -> bool:
-    """打开页面并等待职位卡片。
+def load_page(page: Page, url: str, config: FilterConfig, reload: bool = False) -> bool:
+    """打开（或刷新）页面并等待职位卡片。
 
     返回 True 表示正常拿到卡片；False 表示空结果页（可能风控软拦截或站点 bug）。
     验证码页直接抛异常，交由上层停止整个采集。
     """
-    random_pause(config)
-    page.goto(url, wait_until="domcontentloaded")
+    if reload:
+        page.reload(wait_until="domcontentloaded")
+    else:
+        random_pause(config)
+        page.goto(url, wait_until="domcontentloaded")
+
+    # 翻页后等一会再判断，避免异步渲染未完成就误判为空
+    time.sleep(SETTLE_SECONDS)
 
     if is_captcha(page):
         raise RuntimeError(f"检测到验证码/安全验证页面，立即停止：{url}")
+    if is_empty_result(page):
+        return False
 
     try:
         page.locator(CARD_SELECTOR).first.wait_for(state="attached", timeout=15000)
@@ -153,7 +163,7 @@ def random_pause(config: FilterConfig) -> float:
     return delay
 
 
-def collect(page: Page, config: FilterConfig, store: JobStore, context=None) -> CollectBatch:
+def collect(page: Page, config: FilterConfig, store: JobStore) -> CollectBatch:
     started_at = datetime.now().astimezone()
     batch = CollectBatch(
         batch_id=started_at.strftime("%Y%m%d-%H%M-collect"),
@@ -165,21 +175,15 @@ def collect(page: Page, config: FilterConfig, store: JobStore, context=None) -> 
         for page_num in range(config.page_start, config.page_end + 1):
             url = build_url(config, city, page_num)
 
-            # 空结果（软风控或站点 bug）最多换 3 次新页面重试；验证码直接抛错停止
-            loaded = False
-            for attempt in range(1, MAX_EMPTY_RETRIES + 1):
-                if attempt > 1:
-                    if context is None:
-                        raise RuntimeError(f"需要浏览器 context 才能换页重试：{url}")
-                    page = context.new_page()
-                    print(f"  [retry {attempt}/{MAX_EMPTY_RETRIES}] 新页面重试：{url}")
-                if load_page(page, url, config):
-                    loaded = True
-                    break
+            # 空结果（软风控或站点 bug）：刷新当前页 1 次；验证码直接抛错停止
+            loaded = load_page(page, url, config)
+            if not loaded:
+                print(f"  [reload] 空结果，刷新当前页：{url}", flush=True)
+                loaded = load_page(page, url, config, reload=True)
 
             if not loaded:
-                # 3 次新页面都空：判定为列表已到底（或确实无匹配），正常结束而非报错。
-                print(f"  [end] 连续 {MAX_EMPTY_RETRIES} 次空结果，判定列表结束：{url}", flush=True)
+                # 刷新后仍空：判定为列表已到底（或确实无匹配），正常结束而非报错。
+                print(f"  [end] 刷新后仍无数据，判定列表结束：{url}", flush=True)
                 store.save_batch(batch)
                 return batch
 
