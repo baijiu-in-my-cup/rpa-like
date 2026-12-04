@@ -20,18 +20,11 @@ repos:
 - repo: https://github.com/astral-sh/ruff-pre-commit
   rev: v0.17.4
   hooks:
-  # 通过 scripts/ruff.sh 切到 src-py/ 执行：ruff 的 project_root/src 由 cwd 决定，
-  # --config 只加载规则不改 root。这样钩子与编辑器视角一致，无需写死 known-first-party。
+  # 配置在仓库根 ruff.toml：ruff 从任意 cwd 都会向上发现它，project_root 统一为仓库根，
+  # src = ["src-py"] 只声明路径、不写死包名，后续新增包自动识别为第一方。
   - id: ruff-check
-    entry: bash scripts/ruff.sh check --fix .
-    language: system
-    pass_filenames: false
-    always_run: true
+    args: [--fix]
   - id: ruff-format
-    entry: bash scripts/ruff.sh format .
-    language: system
-    pass_filenames: false
-    always_run: true
 
 - repo: https://github.com/astral-sh/uv-pre-commit
   rev: 0.13.5

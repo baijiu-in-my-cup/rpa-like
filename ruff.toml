@@ -1,0 +1,7 @@
+# ruff 从任意 cwd 都会向上发现本文件，并把所在目录（仓库根）作为 project_root。
+# 这样 pre-commit（从仓库根执行）与编辑器（从 src-py/ 执行）得到完全一致的视角。
+#
+# src 只声明源码路径，不写死包名：src-py/ 下所有顶层包/模块都会被自动识别为
+# 第一方，后续新增模块无需改这里。
+src = ["src-py"]
+target-version = "py315"  # 与 src-py/pyproject.toml 的 requires-python 保持一致
