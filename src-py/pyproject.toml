@@ -17,8 +17,3 @@ dev = [
     "ruff>=0.17.6",
     "ty>=1.1.0",
 ]
-
-[tool.ruff.lint.isort]
-# 显式声明源码根，避免 pre-commit（从仓库根执行）与编辑器（从 src-py 执行）
-# 对 job_hunt 是第一方还是第三方判断不一致，导致 I001 反复互相改写。
-known-first-party = ["job_hunt"]
