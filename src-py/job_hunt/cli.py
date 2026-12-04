@@ -2,11 +2,12 @@ import argparse
 import os
 import pathlib
 
+from rebrowser_playwright.sync_api import sync_playwright
+
 from job_hunt.collector import collect
 from job_hunt.filters import build_url, load_config, validate_config
 from job_hunt.models import FilterConfig
 from job_hunt.storage import JobStore
-from rebrowser_playwright.sync_api import sync_playwright
 
 
 def resolve_project_root() -> pathlib.Path:

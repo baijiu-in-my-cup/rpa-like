@@ -50,7 +50,7 @@ class FilterConfig(BaseModel):
     )
 
     @model_validator(mode="after")
-    def validate_config_ranges(self) -> "FilterConfig":
+    def validate_config_ranges(self) -> FilterConfig:
         if self.max_delay_seconds < self.min_delay_seconds:
             raise ValueError("max_delay_seconds 不能小于 min_delay_seconds")
         if self.page_end < self.page_start:

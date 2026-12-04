@@ -20,9 +20,12 @@ repos:
 - repo: https://github.com/astral-sh/ruff-pre-commit
   rev: v0.17.4
   hooks:
+  # 显式指定 src-py/pyproject.toml：钩子从仓库根执行时默认发现不到该配置，
+  # 导致 UP037 等依赖 requires-python 的规则被漏掉（编辑器按项目读配置则会报）。
   - id: ruff-check
-    args: [--fix]
+    args: [--fix, --config, src-py/pyproject.toml]
   - id: ruff-format
+    args: [--config, src-py/pyproject.toml]
 
 - repo: https://github.com/astral-sh/uv-pre-commit
   rev: 0.13.5
@@ -36,7 +39,7 @@ repos:
   hooks:
   - id: ty
     name: ty (type check)
-    entry: uv run --directory src-py --frozen ty check job_hunt main.py
+    entry: uv run --directory src-py --frozen ty check .
     language: system
     pass_filenames: false
     always_run: true
