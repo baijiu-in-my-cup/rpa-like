@@ -108,7 +108,7 @@ def run_collect(args: argparse.Namespace) -> None:
         browser = p.chromium.connect_over_cdp(CDP_URL)
         context = browser.contexts[0]
         page = context.pages[0] if context.pages else context.new_page()
-        batch = collect(page, config, store)
+        batch = collect(page, config, store, context=context)
         browser.close()
 
     print(f"batch={batch.batch_id} collected={batch.collected_count} new={batch.new_count} updated={batch.updated_count}")

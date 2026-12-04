@@ -90,8 +90,60 @@ def extract_jobs(page: Page, source_url: str) -> tuple[list[JobPosting], bool]:
 
 
 def is_empty_result(page: Page) -> bool:
-    """识别 51job 的软性风控/空结果页：正常返回但职位列表为空。"""
-    return page.locator("text=没有找到符合您条件的职位").count() > 0
+    """识别 51job 的软性风控/空结果页：正常返回但职位列表为空。
+
+    站点文案两种写法都出现过：「没有找到符合您条件的职位」与「没有找到符合你条件的职位」，
+    用共同前缀匹配，避免一字之差漏检。
+    """
+    return page.locator("text=没有找到符合").count() > 0
+
+
+def is_captcha(page: Page) -> bool:
+    """识别验证码/滑块页面：命中即需立即停止，不做重试。"""
+    selectors = [
+        "#captcha",
+        ".captcha",
+        "[class*=captcha i]",
+        "[id*=captcha i]",
+        "text=请输入验证码",
+        "text=滑块验证",
+        "text=安全验证",
+        "text=请完成验证",
+        "iframe[src*=captcha i]",
+    ]
+    for selector in selectors:
+        try:
+            if page.locator(selector).count() > 0:
+                return True
+        except Exception:
+            continue
+    return False
+
+
+MAX_EMPTY_RETRIES = 3
+
+
+def load_page(page: Page, url: str, config: FilterConfig) -> bool:
+    """打开页面并等待职位卡片。
+
+    返回 True 表示正常拿到卡片；False 表示空结果页（可能风控软拦截或站点 bug）。
+    验证码页直接抛异常，交由上层停止整个采集。
+    """
+    random_pause(config)
+    page.goto(url, wait_until="domcontentloaded")
+
+    if is_captcha(page):
+        raise RuntimeError(f"检测到验证码/安全验证页面，立即停止：{url}")
+
+    try:
+        page.locator(CARD_SELECTOR).first.wait_for(state="attached", timeout=15000)
+    except Exception:
+        if is_captcha(page):
+            raise RuntimeError(f"检测到验证码/安全验证页面，立即停止：{url}")
+        if is_empty_result(page):
+            return False
+        raise
+    return True
 
 
 def random_pause(config: FilterConfig) -> float:
@@ -101,7 +153,7 @@ def random_pause(config: FilterConfig) -> float:
     return delay
 
 
-def collect(page: Page, config: FilterConfig, store: JobStore) -> CollectBatch:
+def collect(page: Page, config: FilterConfig, store: JobStore, context=None) -> CollectBatch:
     started_at = datetime.now().astimezone()
     batch = CollectBatch(
         batch_id=started_at.strftime("%Y%m%d-%H%M-collect"),
@@ -113,20 +165,26 @@ def collect(page: Page, config: FilterConfig, store: JobStore) -> CollectBatch:
         for page_num in range(config.page_start, config.page_end + 1):
             url = build_url(config, city, page_num)
 
-            random_pause(config)
-            page.goto(url, wait_until="domcontentloaded")
-            try:
-                page.locator(CARD_SELECTOR).first.wait_for(state="attached", timeout=15000)
-            except Exception:
-                if is_empty_result(page):
-                    raise RuntimeError(
-                        f"页面返回“没有找到符合您条件的职位”：{url}。"
-                        "可能是筛选确实无匹配，也可能是短时间请求过多被临时限制。"
-                        "请稍后再试，不要在几分钟内重复采集。"
-                    )
-                raise
+            # 空结果（软风控或站点 bug）最多换 3 次新页面重试；验证码直接抛错停止
+            loaded = False
+            for attempt in range(1, MAX_EMPTY_RETRIES + 1):
+                if attempt > 1:
+                    if context is None:
+                        raise RuntimeError(f"需要浏览器 context 才能换页重试：{url}")
+                    page = context.new_page()
+                    print(f"  [retry {attempt}/{MAX_EMPTY_RETRIES}] 新页面重试：{url}")
+                if load_page(page, url, config):
+                    loaded = True
+                    break
+
+            if not loaded:
+                # 3 次新页面都空：判定为列表已到底（或确实无匹配），正常结束而非报错。
+                print(f"  [end] 连续 {MAX_EMPTY_RETRIES} 次空结果，判定列表结束：{url}", flush=True)
+                store.save_batch(batch)
+                return batch
 
             jobs, has_more = extract_jobs(page, url)
+            print(f"  page={page_num} url={url} jobs={len(jobs)}", flush=True)
             if not jobs:
                 break
 
