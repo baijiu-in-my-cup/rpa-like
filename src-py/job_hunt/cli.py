@@ -26,7 +26,7 @@ DEFAULT_JSONL = DATA_DIR / "jobs.jsonl"
 DEFAULT_XLSX = DATA_DIR / "jobs.xlsx"
 CDP_URL = "http://127.0.0.1:9222"
 
-# CLI 参数名 -> FilterConfig 字段名，用于把命令行覆盖应用到配置
+# AI: CLI 参数名 -> FilterConfig 字段名，用于把命令行覆盖应用到配置
 OVERRIDE_FIELDS = {
     "city": "cities",
     "publish_time": "publish_time",

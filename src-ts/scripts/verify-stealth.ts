@@ -45,7 +45,7 @@ async function main(): Promise<void> {
       ? "检测到 --enable-automation"
       : "命令行中无 --enable-automation";
   } catch (error) {
-    // rebrowser 移除该标志后，CDP 反而拒绝返回命令行——报错本身即补丁生效的反证
+    // AI: rebrowser 移除该标志后，CDP 反而拒绝返回命令行——报错本身即补丁生效的反证
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes("--enable-automation not set")) {
       flagDetail = "CDP 拒绝返回（因标志未设置）——反证补丁生效";
