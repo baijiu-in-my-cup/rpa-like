@@ -1,0 +1,13 @@
+{
+  "folders": [
+    { "name": "Root", "path": "." },
+    { "name": "Python", "path": "src-py" },
+    { "name": "TypeScript", "path": "src-ts" }
+  ],
+  "settings": {
+    "yaml.schemaStore.enable": false,
+    "terminal.integrated.env.windows": {
+      "PYTHONPATH": "${workspaceFolder:Python};${env:PYTHONPATH}"
+    }
+  }
+}

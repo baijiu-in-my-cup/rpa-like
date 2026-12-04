@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>BOSS直聘前端反自动化机制分析报告</title>
+<style>
+:root {
+  --typography-fontFamily-heading: "Microsoft YaHei", "微软雅黑", sans-serif;
+  --typography-fontFamily-body: "SimSun", "宋体", serif;
+  --typography-fontFamily-mono: "Consolas", "Courier New", monospace;
+  --typography-fontSize-h1: 18pt;
+  --typography-fontSize-h2: 14pt;
+  --typography-fontSize-h3: 12pt;
+  --typography-fontSize-body: 12pt;
+  --typography-fontSize-small: 10.5pt;
+  --typography-lineHeight-body: 1.6;
+  --typography-lineHeight-heading: 1.35;
+  --typography-fontWeight-bold: 700;
+  --typography-fontWeight-normal: 400;
+  --color-primary: #1565C0;
+  --color-text: #212121;
+  --color-muted: #616161;
+  --color-border: #D7DEE8;
+  --color-bg: #F5F7FA;
+  --color-highlight: #00897B;
+  --color-callout-bg: #EEF4FB;
+  --color-warn-bg: #FFF6E5;
+  --color-warn-border: #E08A00;
+  --color-on-primary: #FFFFFF;
+  --fs-cover-title: 32pt;
+  --fs-cover-subtitle: 16pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: var(--typography-fontSize-h1);
+  --fs-h2: var(--typography-fontSize-h2);
+  --fs-h3: var(--typography-fontSize-h3);
+  --fs-body: var(--typography-fontSize-body);
+  --fs-small: var(--typography-fontSize-small);
+  --ff-heading: var(--typography-fontFamily-heading);
+  --ff-body: var(--typography-fontFamily-body);
+  --ff-mono: var(--typography-fontFamily-mono);
+  --lh-body: var(--typography-lineHeight-body);
+  --lh-heading: var(--typography-lineHeight-heading);
+  --fw-bold: var(--typography-fontWeight-bold);
+  --fw-normal: var(--typography-fontWeight-normal);
+  --spacing-paragraph: 0.75em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1.1em;
+  --page-content-width: var(--layout-contentWidth, 15.6cm);
+  --margin-page: 2.4cm;
+}
+
+@page {
+  margin: var(--margin-page);
+  @top-right { content: string(chapter); }
+  @bottom-center { content: "第 " counter(page) " 页"; }
+}
+@page cover {
+  @top-right { content: none; }
+  @bottom-center { content: none; }
+}
+section[role="cover"] { page: cover; }
+
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto;
+  margin-right: auto;
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-text);
+}
+
+h1 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  line-height: var(--lh-heading);
+  string-set: chapter content(text);
+  margin-top: var(--spacing-section);
+  margin-bottom: var(--spacing-block);
+}
+h2 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-block);
+  margin-bottom: 0.5em;
+}
+h3 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  color: var(--color-muted);
+  margin-top: 1em;
+  margin-bottom: 0.4em;
+}
+p {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-indent: 2em;
+  text-align: justify;
+  margin-top: 0;
+  margin-bottom: var(--spacing-paragraph);
+}
+p.no-indent { text-indent: 0; }
+li {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  margin-bottom: 0.4em;
+}
+pre {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  padding: 10px 12px;
+  margin: var(--spacing-block) 0;
+  white-space: pre-wrap;
+  text-indent: 0;
+}
+code { font-family: var(--ff-mono); font-size: var(--fs-small); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--spacing-block) 0;
+  font-family: var(--ff-body);
+  font-size: var(--fs-small);
+}
+caption {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-bold);
+  color: var(--color-muted);
+  text-align: left;
+  margin-bottom: 0.5em;
+}
+th {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--ff-heading);
+  font-weight: var(--fw-bold);
+  text-align: left;
+  padding: 7px 9px;
+  border: 0.5px solid var(--color-border);
+}
+td {
+  padding: 6px 9px;
+  border: 0.5px solid var(--color-border);
+  vertical-align: top;
+}
+tbody tr:nth-child(even) td { background: var(--color-bg); }
+
+.cover-title {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: center;
+  line-height: 1.3;
+  margin-top: 5cm;
+  margin-bottom: 0.8cm;
+}
+.cover-subtitle {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-cover-subtitle);
+  color: var(--color-muted);
+  text-align: center;
+  text-indent: 0;
+  margin-bottom: 3cm;
+}
+.cover-meta {
+  font-family: var(--ff-body);
+  font-size: var(--fs-cover-meta);
+  color: var(--color-muted);
+  text-align: center;
+  text-indent: 0;
+  line-height: 2;
+}
+
+.toc-title {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: center;
+  text-indent: 0;
+  margin-bottom: 1.5cm;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; }
+.toc-list > li { margin-bottom: 0.7em; font-weight: var(--fw-bold); }
+.toc-list ol { padding-left: 1.6em; margin-top: 0.4em; }
+.toc-list ol li { font-weight: var(--fw-normal); color: var(--color-muted); }
+.toc-list a { color: var(--color-text); text-decoration: none; }
+
+.executive-summary {
+  background: var(--color-callout-bg);
+  border: 0.5px solid var(--color-border);
+  padding: 12px 14px;
+  margin: var(--spacing-block) 0;
+}
+.executive-summary p { text-indent: 0; margin-bottom: 0.5em; }
+.callout-warn {
+  border-left: 3px solid var(--color-warn-border);
+  background: var(--color-warn-bg);
+  padding: 9px 12px;
+  margin: var(--spacing-block) 0;
+}
+.callout-warn p { text-indent: 0; margin-bottom: 0; }
+.figure-note { font-size: var(--fs-small); color: var(--color-muted); text-indent: 0; }
+</style>
+</head>
+<body>
+
+<section role="cover">
+  <p class="cover-title">BOSS直聘前端反自动化机制分析报告</p>
+  <p class="cover-subtitle">Playwright 环境下页面自动关闭现象的逆向排查</p>
+  <p class="cover-meta">技术分析报告 · 内部归档<br>2026 年 12 月 4 日<br>版本 1.0</p>
+</section>
+
+<section role="cover">
+  <nav class="doc-toc" aria-label="文档目录">
+    <p class="toc-title">目录</p>
+    <ol class="toc-list">
+      <li><a href="#section-1">一、现象与排查背景</a></li>
+      <li><a href="#section-2">二、决定性证据：调用栈溯源</a></li>
+      <li><a href="#section-3">三、脚本混淆机制与破解</a></li>
+      <li><a href="#section-4">四、六类检测项清单</a></li>
+      <li><a href="#section-5">五、归因结论</a></li>
+      <li><a href="#section-6">六、实践意义与合规提示</a></li>
+    </ol>
+  </nav>
+</section>
+
+<section role="body" data-page-restart="1">
+
+  <div class="executive-summary">
+    <p><strong>执行摘要</strong></p>
+    <p>本报告记录在 Playwright 自动化环境下访问 BOSS直聘职位详情页时，页面反复自动关闭的现象排查过程。通过运行时钩子注入与前端脚本逆向，确认页面关闭由站点自身脚本主动触发，并完整还原其六类检测项、混淆算法与关页动作链。同时确认 Chrome 调试器分离是与之叠加的独立因素。所有结论均基于实测证据与脚本源码，不含推测性断言。</p>
+  </div>
+
+  <h1 id="section-1">一、现象与排查背景</h1>
+  <p>在 Playwright 扩展连接的浏览器中打开目标职位详情页后，页面约 3 至 8 秒后自动变为 about:blank 或标签页消失。初始排查中，控制台出现 <code>Scripts may close only the windows that were opened by them.</code> 警告，容易被误读为站点脚本关窗成功的证据；实际上该警告恰恰表明浏览器阻止了脚本的关窗操作。</p>
+  <p>排查采用的关键方法是运行时钩子注入：通过 <code>addInitScript</code> 在页面加载前植入对 <code>window.close</code>、<code>Location.href</code> 以及 iframe 插入的监听器，将所有事件通过 <code>console.log('__DIAG__')</code> 输出。由于控制台日志落盘后不受页面关闭影响，这一方法能够在页面反复重载的情况下稳定捕获运行时证据。普通 <code>evaluate</code> 调用则会因页面秒关而失效。</p>
+
+  <h1 id="section-2">二、决定性证据：调用栈溯源</h1>
+  <p>诊断日志捕获到 <code>window.close()</code> 的完整调用栈，明确指向站点自身脚本：</p>
+  <pre>at Bm       (static.zhipin.com/.../main.js:1:672427)
+at ag.value (main.js:1:674397)
+at ag.value (main.js:1:679578 → 679600 ×3)
+at e        (main.js:1:676709)</pre>
+  <p>日志同时揭示了一个循环重试模式：页面加载 → 创建名为 zhipinFrame 的 about:blank iframe → 加载 about:srcdoc → 调用 close() → 触发 beforeunload → 重新加载，每 2 至 3 秒重复一次。这解释了页面反复闪回而非稳定消失的现象。</p>
+  <p class="callout-warn">&nbsp;&nbsp;调用栈来源为站点自身的 main.js，而非浏览器扩展或调试器——这是判定"站点主动反自动化"的直接证据。</p>
+
+  <h1 id="section-3">三、脚本混淆机制与破解</h1>
+  <p>目标脚本 main.js 约 831 KB，采用字符串混淆。其解码器 L() 定位于偏移 661345，算法分三步：</p>
+  <ol>
+    <li>字符替换：基于替换表 <code>ACEFHILNOPRSUVWYZadefhklnoqruvwy013469+/=</code>，对每个字符索引执行 <code>(index - 52) % 41</code> 位移；</li>
+    <li>逐字符异或：以字符串 <code>19891636</code> 为密钥，对上一步结果逐字符 XOR；</li>
+    <li>base64 与 UTF-8 解码：经 <code>atob</code> 与 <code>TextDecoder</code> 还原明文。</li>
+  </ol>
+  <p>用该算法解码 Bm 函数内的常量后，还原出关页动作序列：依次清空 opener、以自身窗口重开、关闭窗口、回退历史、清空页面内容并置空地址。</p>
+  <pre>opener = null
+window.open('', '_self')
+window.close()
+history.back()
+document.body.innerHTML = ''
+location.href = ''</pre>
+
+  <h1 id="section-4">四、六类检测项清单</h1>
+  <p>脚本通过 ag.value 类族每 500 毫秒轮询一次检测，连续多次异常即触发关页。检测项归纳为六类：</p>
+  <table>
+    <caption>表 1　BOSS直聘前端反自动化检测项清单</caption>
+    <thead>
+      <tr><th>类别</th><th>检测内容</th><th>触发条件</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>环境完整性</td><td>Location.toString() 是否含 [native code]；document/body/html 的 toString() 与 instanceof 校验</td><td>原生对象被替换或包装</td></tr>
+      <tr><td>调试工具存在性</td><td>window.eruda.devTools.isShow、window.__vconsole</td><td>命中任一即触发</td></tr>
+      <tr><td>对象篡改检测</td><td>正则、Date、function 的 toString 被改写；div 的 id getter 被调用</td><td>检测到代码注入或 hook</td></tr>
+      <tr><td>时序性能探针</td><td>单次 console 调用耗时；console.table 与 console.log 耗时比</td><td>耗时超过 100 ms；table 耗时大于 10 倍 log 且连续 3 次</td></tr>
+      <tr><td>用户行为监听</td><td>keydown 拦截 F12、Ctrl+Shift+I/J/U、Ctrl+S 及 Mac 对应组合键；visibilitychange 多前缀兼容</td><td>检测到调试快捷键或可见性异常</td></tr>
+      <tr><td>浏览器指纹枚举</td><td>UA 关键词：crios、edge、edgios、firefox、qqbrowser、macintosh、trident、msie</td><td>按分支启用不同探针组合</td></tr>
+    </tbody>
+  </table>
+  <p>值得注意的是，脚本通过隐藏的 srcdoc iframe（<code>&lt;script&gt;parent.__xbcw = window&lt;/script&gt;</code>）获取纯净的 console 对象，以规避对 console.log 的 hook。这正是诊断日志中出现 about:srcdoc iframe 的原因，也解释了为何普通注入式诊断容易失败——探针专门针对 console 被改写的情况。</p>
+
+  <h1 id="section-5">五、归因结论</h1>
+  <p>页面关闭是两个独立因素叠加的结果：</p>
+  <ol>
+    <li><strong>站点主动反自动化：</strong>main.js 中的 Bm 函数与 ag.value 探针组主动检测浏览器自动化环境，命中后执行关页动作链。此项已由调用栈与源码解码双重证实。</li>
+    <li><strong>Chrome 调试器分离：</strong>Chrome 不允许扩展调试含受限 URL frame 的页面，当此类 frame 加载时会分离调试器，使标签页对客户端不可用。此项由 Chrome 报错信息证实。</li>
+  </ol>
+  <p>此前排查中曾片面偏向其中单一因素，两次实验（点击调试横幅"取消"）因同时改变调试连接与视口两个变量，无法单独区分二者。本报告的结论以解码后的实际代码为准。</p>
+
+  <h1 id="section-6">六、实践意义与合规提示</h1>
+  <p>从工程角度看，本报告提供两点可复用的方法：一是运行时钩子注入配合控制台日志，可在目标页面主动关闭的场景下仍获取运行时证据；二是字符串混淆脚本可通过定位解码器函数系统性还原，避免逐条猜测。</p>
+  <p class="callout-warn">&nbsp;&nbsp;站点部署反自动化机制属于其正当的权益保护措施。检测项清单用于理解技术现象与指导自身自动化工程的合规设计，不建议用于绕过目标站点的防护措施。涉及数据采集时，应优先采用官方接口或经授权的数据渠道，并遵守目标站点的服务条款与 robots 约定。</p>
+
+</section>
+
+</body>
+</html>

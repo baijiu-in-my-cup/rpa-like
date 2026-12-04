@@ -1,0 +1,30 @@
+{
+  "name": "src-ts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "codegen": "playwright codegen",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "run": "node --env-file-if-exists=../.env --import tsx"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "1.64.1",
+    "@types/node": "^26.6.11",
+    "dotenv": "^18.0.10",
+    "playwright": "npm:rebrowser-playwright@1.64.102",
+    "playwright-core": "npm:rebrowser-playwright-core@1.64.102",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "playwright": "$playwright",
+    "playwright-core": "$playwright-core"
+  }
+}

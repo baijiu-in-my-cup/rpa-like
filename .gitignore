@@ -1,0 +1,19 @@
+.env*
+!*.example
+
+# Dependencies
+node_modules/
+
+# Playwright runtime artifacts
+.playwright-mcp/
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+
+# Browser profile (login state, cookies, cache)
+.chrome-profile/
+.chrome-profile-*/
+
+# Temporary APK analysis artifacts
+.tmp-apk/

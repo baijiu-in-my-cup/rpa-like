@@ -1,0 +1,13 @@
+{
+  "cities": [
+    "广州"
+  ],
+  "publish_time": "近三天",
+  "education": "本科",
+  "industry": "计算机软件",
+  "experience": ["1-3年"],
+  "page_start": 1,
+  "page_end": 20,
+  "min_delay_seconds": 5.0,
+  "max_delay_seconds": 12.0
+}

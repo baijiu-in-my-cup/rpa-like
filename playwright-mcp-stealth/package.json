@@ -1,0 +1,12 @@
+{
+  "name": "playwright-mcp-stealth",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@playwright/mcp": "0.0.86"
+  },
+  "overrides": {
+    "playwright": "npm:rebrowser-playwright@1.64.102",
+    "playwright-core": "npm:rebrowser-playwright-core@1.64.102"
+  }
+}
