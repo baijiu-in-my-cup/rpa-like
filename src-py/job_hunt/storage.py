@@ -60,7 +60,11 @@ class JobStore:
             "SELECT first_seen_at FROM jobs WHERE job_id = ?", (job.job_id,)
         ).fetchone()
         is_new = existing is None
-        first_seen = job.first_seen_at if is_new else datetime.fromisoformat(existing["first_seen_at"])
+        first_seen = (
+            job.first_seen_at
+            if is_new
+            else datetime.fromisoformat(existing["first_seen_at"])
+        )
 
         self.connection.execute(
             """
@@ -89,10 +93,24 @@ class JobStore:
                 collected_from = excluded.collected_from
             """,
             (
-                job.job_id, job.title, job.salary, job.area, job.experience, job.degree,
-                job.company_id, job.company_name, job.company_nature, job.company_size,
-                job.publish_time, job.job_rank, job.job_url, job.company_url, job.description,
-                first_seen.isoformat(), job.last_seen_at.isoformat(), job.collected_from,
+                job.job_id,
+                job.title,
+                job.salary,
+                job.area,
+                job.experience,
+                job.degree,
+                job.company_id,
+                job.company_name,
+                job.company_nature,
+                job.company_size,
+                job.publish_time,
+                job.job_rank,
+                job.job_url,
+                job.company_url,
+                job.description,
+                first_seen.isoformat(),
+                job.last_seen_at.isoformat(),
+                job.collected_from,
             ),
         )
         self.connection.commit()
@@ -125,7 +143,9 @@ class JobStore:
     def export_jsonl(self, output_path: str) -> None:
         target = pathlib.Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        rows = self.connection.execute("SELECT * FROM jobs ORDER BY publish_time DESC").fetchall()
+        rows = self.connection.execute(
+            "SELECT * FROM jobs ORDER BY publish_time DESC"
+        ).fetchall()
         with target.open("w", encoding="utf-8") as f:
             for row in rows:
                 f.write(json.dumps(dict(row), ensure_ascii=False) + "\n")
@@ -133,7 +153,9 @@ class JobStore:
     def export_csv(self, output_path: str) -> None:
         target = pathlib.Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        rows = self.connection.execute("SELECT * FROM jobs ORDER BY publish_time DESC").fetchall()
+        rows = self.connection.execute(
+            "SELECT * FROM jobs ORDER BY publish_time DESC"
+        ).fetchall()
         if not rows:
             return
         with target.open("w", encoding="utf-8", newline="") as f:
@@ -149,32 +171,69 @@ class JobStore:
 
         target = pathlib.Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        rows = self.connection.execute("SELECT * FROM jobs ORDER BY publish_time DESC").fetchall()
+        rows = self.connection.execute(
+            "SELECT * FROM jobs ORDER BY publish_time DESC"
+        ).fetchall()
 
         wb = Workbook()
         ws = wb.active
         ws.title = "职位"
 
         columns = [
-            "job_id", "title", "salary", "area", "experience", "degree",
-            "company_name", "company_nature", "company_size", "publish_time",
-            "first_seen_at", "last_seen_at", "job_url", "company_url", "description",
+            "job_id",
+            "title",
+            "salary",
+            "area",
+            "experience",
+            "degree",
+            "company_name",
+            "company_nature",
+            "company_size",
+            "publish_time",
+            "first_seen_at",
+            "last_seen_at",
+            "job_url",
+            "company_url",
+            "description",
         ]
         headers = {
-            "job_id": "职位ID", "title": "职位名称", "salary": "薪资", "area": "工作地点",
-            "experience": "经验要求", "degree": "学历", "company_name": "公司名称",
-            "company_nature": "公司性质", "company_size": "公司规模", "publish_time": "发布时间",
-            "first_seen_at": "首次采集", "last_seen_at": "最近采集", "job_url": "职位链接",
-            "company_url": "公司链接", "description": "职位描述",
+            "job_id": "职位ID",
+            "title": "职位名称",
+            "salary": "薪资",
+            "area": "工作地点",
+            "experience": "经验要求",
+            "degree": "学历",
+            "company_name": "公司名称",
+            "company_nature": "公司性质",
+            "company_size": "公司规模",
+            "publish_time": "发布时间",
+            "first_seen_at": "首次采集",
+            "last_seen_at": "最近采集",
+            "job_url": "职位链接",
+            "company_url": "公司链接",
+            "description": "职位描述",
         }
         widths = {
-            "job_id": 14, "title": 28, "salary": 14, "area": 18, "experience": 12,
-            "degree": 10, "company_name": 24, "company_nature": 16, "company_size": 14,
-            "publish_time": 20, "first_seen_at": 24, "last_seen_at": 24,
-            "job_url": 42, "company_url": 42, "description": 80,
+            "job_id": 14,
+            "title": 28,
+            "salary": 14,
+            "area": 18,
+            "experience": 12,
+            "degree": 10,
+            "company_name": 24,
+            "company_nature": 16,
+            "company_size": 14,
+            "publish_time": 20,
+            "first_seen_at": 24,
+            "last_seen_at": 24,
+            "job_url": 42,
+            "company_url": 42,
+            "description": 80,
         }
 
-        header_fill = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
+        header_fill = PatternFill(
+            start_color="4472C4", end_color="4472C4", fill_type="solid"
+        )
         for col_idx, key in enumerate(columns, start=1):
             cell = ws.cell(row=1, column=col_idx, value=headers[key])
             cell.font = Font(bold=True, color="FFFFFF")

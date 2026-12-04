@@ -1,6 +1,5 @@
-from pydantic import ValidationError
-
 from job_hunt.models import FilterConfig
+from pydantic import ValidationError
 
 CITY_SLUGS = {
     "北京": "beijing",

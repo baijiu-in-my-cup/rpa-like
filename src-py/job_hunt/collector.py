@@ -4,11 +4,10 @@ import time
 from datetime import datetime
 from urllib.parse import urlsplit, urlunsplit
 
-from rebrowser_playwright.sync_api import Locator, Page
-
 from job_hunt.filters import build_url
 from job_hunt.models import CollectBatch, FilterConfig, JobPosting
 from job_hunt.storage import JobStore
+from rebrowser_playwright.sync_api import Locator, Page
 
 CARD_SELECTOR = "div.e[sensorsdata]"
 
@@ -112,11 +111,8 @@ def is_captcha(page: Page) -> bool:
         "iframe[src*=captcha i]",
     ]
     for selector in selectors:
-        try:
-            if page.locator(selector).count() > 0:
-                return True
-        except Exception:
-            continue
+        if page.locator(selector).count() > 0:
+            return True
     return False
 
 

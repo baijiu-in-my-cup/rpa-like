@@ -1,0 +1,47 @@
+# 安装：uv run --directory src-py pre-commit install
+# 升级钩子版本：uv run --directory src-py pre-commit autoupdate
+#
+# 项目是 src-py/ + src-ts/ 双子结构，根目录无 pyproject.toml：
+# - Python 钩子统一用 uv run --directory src-py --frozen 定位子项目
+# - biome 通过 scripts/biome.sh 切到 src-ts/ 再执行，保证 biome.json 被发现
+
+repos:
+- repo: https://github.com/pre-commit/pre-commit-hooks
+  rev: v5.0.0
+  hooks:
+  - id: check-toml
+  - id: check-yaml
+  - id: check-added-large-files
+  - id: end-of-file-fixer
+    exclude: \.(docx|xlsx|png|jpe?g|gif|ico|pdf)$
+  - id: trailing-whitespace
+    exclude: \.(docx|xlsx|png|jpe?g|gif|ico|pdf)$
+
+- repo: https://github.com/astral-sh/ruff-pre-commit
+  rev: v0.17.4
+  hooks:
+  - id: ruff-check
+    args: [--fix]
+  - id: ruff-format
+
+- repo: https://github.com/astral-sh/uv-pre-commit
+  rev: 0.13.5
+  hooks:
+  - id: uv-lock
+    args: [--directory, src-py]
+    pass_filenames: false
+    always_run: true
+
+- repo: local
+  hooks:
+  - id: ty
+    name: ty (type check)
+    entry: uv run --directory src-py --frozen ty check job_hunt main.py
+    language: system
+    pass_filenames: false
+    always_run: true
+  - id: biome
+    name: biome (format + lint)
+    entry: bash scripts/biome.sh
+    language: system
+    files: ^src-ts/.*\.(ts|tsx|js|jsx|json|css)$

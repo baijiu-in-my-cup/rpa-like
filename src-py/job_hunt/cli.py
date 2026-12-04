@@ -2,12 +2,11 @@ import argparse
 import os
 import pathlib
 
-from rebrowser_playwright.sync_api import sync_playwright
-
 from job_hunt.collector import collect
 from job_hunt.filters import build_url, load_config, validate_config
 from job_hunt.models import FilterConfig
 from job_hunt.storage import JobStore
+from rebrowser_playwright.sync_api import sync_playwright
 
 
 def resolve_project_root() -> pathlib.Path:
@@ -58,9 +57,13 @@ def add_filter_args(parser: argparse.ArgumentParser) -> None:
         action="append",
         help="城市，可重复或用逗号分隔，如 --city 广州,深圳；缺省取配置值",
     )
-    parser.add_argument("--publish-time", help="发布时间：24小时内/近三天/近一周/近一月")
+    parser.add_argument(
+        "--publish-time", help="发布时间：24小时内/近三天/近一周/近一月"
+    )
     parser.add_argument("--education", help="学历：大专/本科/硕士/博士/无学历要求 等")
-    parser.add_argument("--industry", help="行业中文名，如 计算机软件；传空字符串表示不限")
+    parser.add_argument(
+        "--industry", help="行业中文名，如 计算机软件；传空字符串表示不限"
+    )
     parser.add_argument(
         "--experience",
         action="append",
@@ -111,7 +114,9 @@ def run_collect(args: argparse.Namespace) -> None:
         batch = collect(page, config, store)
         browser.close()
 
-    print(f"batch={batch.batch_id} collected={batch.collected_count} new={batch.new_count} updated={batch.updated_count}")
+    print(
+        f"batch={batch.batch_id} collected={batch.collected_count} new={batch.new_count} updated={batch.updated_count}"
+    )
     print(f"total_in_db={store.count()}")
     store.close()
 

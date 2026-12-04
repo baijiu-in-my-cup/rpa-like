@@ -59,25 +59,41 @@ class FilterConfig(BaseModel):
 
 
 class JobPosting(BaseModel):
-    job_id: str = Field(description="51job 职位唯一标识，来自 sensorsdata.jobId，作为 upsert 主键")
+    job_id: str = Field(
+        description="51job 职位唯一标识，来自 sensorsdata.jobId，作为 upsert 主键"
+    )
     title: str = Field(description="职位名称，来自 sensorsdata.jobTitle")
-    salary: str = Field(description="薪资原始字符串，如 2.5-3.5万 或 7千-1.2万，不做数值化")
-    area: str = Field(description="工作地点行政区，如 广州·南沙区，来自 sensorsdata.jobArea，非详情页完整地址")
+    salary: str = Field(
+        description="薪资原始字符串，如 2.5-3.5万 或 7千-1.2万，不做数值化"
+    )
+    area: str = Field(
+        description="工作地点行政区，如 广州·南沙区，来自 sensorsdata.jobArea，非详情页完整地址"
+    )
     experience: str = Field(description="经验要求原始字符串，如 5-10年 或 5年及以上")
     degree: str = Field(description="学历要求原始字符串，如 本科")
     company_id: str = Field(description="公司唯一标识，来自 sensorsdata.companyId")
     company_name: str = Field(description="公司名称，来自 p.info a.name 可见文本")
-    company_nature: str = Field(description="公司性质，如 民营/外资（欧美）/国企，来自 p.order 拆分")
+    company_nature: str = Field(
+        description="公司性质，如 民营/外资（欧美）/国企，来自 p.order 拆分"
+    )
     company_size: str = Field(description="公司规模，如 1000-5000人，来自 p.order 拆分")
     publish_time: str = Field(
         description="发布时间精确到秒，如 2026-12-04 17:20:00，来自 sensorsdata.jobTime，HR 刷新可能变更"
     )
-    job_rank: str = Field(description="职位在搜索结果中的排名序号，来自 sensorsdata.jobRank")
+    job_rank: str = Field(
+        description="职位在搜索结果中的排名序号，来自 sensorsdata.jobRank"
+    )
     job_url: str = Field(description="职位详情页完整 URL")
     company_url: str = Field(description="公司主页完整 URL")
-    description: str = Field(description="职位描述全文，来自 p.text[title]，约500-600字，市场分析核心数据源")
-    first_seen_at: datetime = Field(description="首次采集到该职位的时间，upsert 时不更新")
-    last_seen_at: datetime = Field(description="最近一次采集到该职位的时间，每次 upsert 更新")
+    description: str = Field(
+        description="职位描述全文，来自 p.text[title]，约500-600字，市场分析核心数据源"
+    )
+    first_seen_at: datetime = Field(
+        description="首次采集到该职位的时间，upsert 时不更新"
+    )
+    last_seen_at: datetime = Field(
+        description="最近一次采集到该职位的时间，每次 upsert 更新"
+    )
     collected_from: str = Field(description="采集来源 URL（含页码），便于溯源")
 
 
