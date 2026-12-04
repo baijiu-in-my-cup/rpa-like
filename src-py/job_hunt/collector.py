@@ -117,9 +117,11 @@ def is_captcha(page: Page) -> bool:
     return False
 
 
-# 翻页后给页面渲染的缓冲时间；出现空结果时刷新当前页 1 次，仍空就正常结束
+# 翻页后给页面渲染的缓冲时间；空结果是站点瞬时故障，不等于列表到底：
+# 刷新最多 3 次，仍空则跳过该页继续；连续多页空才兜底停止。真正的终止信号是「无下一页」。
 SETTLE_SECONDS = 2.0
-MAX_EMPTY_RELOADS = 1
+MAX_EMPTY_RELOADS = 3
+MAX_CONSECUTIVE_EMPTY = 5
 
 
 def load_page(page: Page, url: str, config: FilterConfig, reload: bool = False) -> bool:
@@ -128,10 +130,11 @@ def load_page(page: Page, url: str, config: FilterConfig, reload: bool = False) 
     返回 True 表示正常拿到卡片；False 表示空结果页（可能风控软拦截或站点 bug）。
     验证码页直接抛异常，交由上层停止整个采集。
     """
+    # 刷新也是一次真实请求，同样要放慢，避免连续刷新触发风控
+    random_pause(config)
     if reload:
         page.reload(wait_until="domcontentloaded")
     else:
-        random_pause(config)
         page.goto(url, wait_until="domcontentloaded")
 
     # 翻页后等一会再判断，避免异步渲染未完成就误判为空
@@ -169,21 +172,34 @@ def collect(page: Page, config: FilterConfig, store: JobStore) -> CollectBatch:
     )
 
     for city in config.cities:
+        consecutive_empty = 0
         for page_num in range(config.page_start, config.page_end + 1):
             url = build_url(config, city, page_num)
 
-            # 空结果（软风控或站点 bug）：刷新当前页 1 次；验证码直接抛错停止
+            # 空结果是站点瞬时故障（已多次验证刷新后会恢复），不能据此判定列表到底。
+            # 每次空都刷新重试，最多 MAX_EMPTY_RELOADS 次；仍空则跳过该页继续往后。
             loaded = load_page(page, url, config)
-            if not loaded:
-                print(f"  [reload] 空结果，刷新当前页：{url}", flush=True)
+            for attempt in range(1, MAX_EMPTY_RELOADS + 1):
+                if loaded:
+                    break
+                print(
+                    f"  [reload {attempt}/{MAX_EMPTY_RELOADS}] 空结果，刷新当前页：{url}",
+                    flush=True,
+                )
                 loaded = load_page(page, url, config, reload=True)
 
             if not loaded:
-                # 刷新后仍空：判定为列表已到底（或确实无匹配），正常结束而非报错。
-                print(f"  [end] 刷新后仍无数据，判定列表结束：{url}", flush=True)
-                store.save_batch(batch)
-                return batch
+                consecutive_empty += 1
+                print(
+                    f"  [skip] 刷新 {MAX_EMPTY_RELOADS} 次仍空，跳过该页（连续 {consecutive_empty}/{MAX_CONSECUTIVE_EMPTY}）：{url}",
+                    flush=True,
+                )
+                if consecutive_empty >= MAX_CONSECUTIVE_EMPTY:
+                    print("  [end] 连续多页无数据，判定列表结束", flush=True)
+                    break
+                continue
 
+            consecutive_empty = 0
             jobs, has_more = extract_jobs(page, url)
             print(f"  page={page_num} url={url} jobs={len(jobs)}", flush=True)
             if not jobs:
@@ -197,7 +213,9 @@ def collect(page: Page, config: FilterConfig, store: JobStore) -> CollectBatch:
                 else:
                     batch.updated_count += 1
 
+            # 真正的终止信号：分页控件没有「下一页」了
             if not has_more:
+                print("  [end] 分页控件无「下一页」，判定列表结束", flush=True)
                 break
 
     store.save_batch(batch)
