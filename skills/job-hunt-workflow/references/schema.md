@@ -18,6 +18,7 @@
 | title | sensorsdata.jobTitle | jobName | 职位名 |
 | salary | sensorsdata.jobSalary | salaryDesc | 原始字符串，不做数值化 |
 | area | sensorsdata.jobArea | cityName/areaDistrict/businessDistrict | 工作地点 |
+| detail_address | 无 | 侧栏 `.job-address` | 工作地址全文，比 area 更细 |
 | experience | sensorsdata.jobYear | jobExperience/jobLabels | 经验要求 |
 | degree | sensorsdata.jobDegree | jobDegree/jobLabels | 学历 |
 | company_id | sensorsdata.companyId | encryptBrandId | 公司标识 |
@@ -27,15 +28,15 @@
 | publish_time | sensorsdata.jobTime | 空 | 严格发布时间；BOSS 不可用 |
 | job_update_time | 无 | JSON-LD upDate / meta updated_time | 页面/岗位更新时间 |
 | job_update_time_source | 无 | jsonld.upDate / meta.updated_time | 更新时间来源 |
-| hr_active_status | 无 | bossInfo.activeTimeDesc | HR 活跃状态 |
+| hr_active_status | 无 | 侧栏 `.job-boss-info` 第二行 | HR 活跃状态，比列表 bossOnline 更细 |
 | hr_name | 无 | bossName | HR 姓名 |
-| job_tags | 无 | jobLabels/skills | 标签列表 |
+| job_tags | 无 | 侧栏 `ul.job-label-list li` | 技能标签（覆盖列表的混排标签） |
 | raw_context | 无 | securityId/lid 等 | 平台动作上下文，不视为稳定主键 |
 | action_state | interactions 派生 | interactions 派生 | none/planned/attempted/succeeded/failed/blocked |
 | job_rank | sensorsdata.jobRank | 无 | 搜索结果排名 |
 | job_url | p.info span.title a | 详情页 URL | 职位链接 |
 | company_url | p.info a.name | 公司详情页 URL | 公司链接 |
-| description | p.text[title] | 详情接口 postDescription | JD 全文 |
+| description | p.text[title] | 侧栏 `.job-detail-body p.desc` | JD 全文，逐卡片展开读取 |
 | first_seen_at | 采集时生成 | 采集时生成 | 首次发现时间，upsert 不更新 |
 | last_seen_at | 采集时生成 | 采集时生成 | 最近出现时间，每次 upsert 更新 |
 | collected_from | 采集 URL | 采集 URL | 来源 URL 含页码 |

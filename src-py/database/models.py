@@ -12,6 +12,7 @@ class JobRow(MappedBase):
     title: Mapped[str] = mapped_column(Text, nullable=False, default="")
     salary: Mapped[str] = mapped_column(Text, nullable=False, default="")
     area: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    detail_address: Mapped[str] = mapped_column(Text, nullable=False, default="")
     experience: Mapped[str] = mapped_column(Text, nullable=False, default="")
     degree: Mapped[str] = mapped_column(Text, nullable=False, default="")
     company_id: Mapped[str] = mapped_column(Text, nullable=False, default="")

@@ -25,7 +25,11 @@ class FilterConfig(BaseModel):
     )
     industry: str = Field(
         default="",
-        description="公司所属行业筛选，中文行业名，如 计算机软件/互联网/电子商务/金融投资证券；空字符串表示不限。完整取值见 references/url-params.md",
+        description="公司所属行业筛选，中文行业名，如 计算机软件/互联网/电子商务/金融投资证券；空字符串表示不限。完整取值见 skills/job-hunt-workflow/references/job51.md 与 boss.md",
+    )
+    company_size: list[str] = Field(
+        default_factory=list,
+        description="公司规模筛选，空列表表示不限。51job 站点单次只能单选，配置多个值时采集器逐个循环各跑一遍；BOSS 站点原生多选，一次传全部。合法值按平台不同：51job 为 少于50人/50-150人/150-500人/500-1000人/1000-5000人/5000-10000人/10000人以上；BOSS 为 0-20人/20-99人/100-499人/500-999人/1000-9999人/10000人以上",
     )
     experience: list[str] = Field(
         default_factory=list,
@@ -82,6 +86,10 @@ class JobPosting(BaseModel):
         default="",
         description="工作地点，51job 为城市·行政区，BOSS 为城市·行政区·商圈",
     )
+    detail_address: str = Field(
+        default="",
+        description="工作地址全文，BOSS 侧栏详情 .job-address 提供；51job 无此字段",
+    )
     experience: str = Field(default="", description="经验要求原始字符串，如 1-3年")
     degree: str = Field(default="", description="学历要求原始字符串，如 本科")
     company_id: str = Field(default="", description="公司唯一标识")
@@ -97,7 +105,10 @@ class JobPosting(BaseModel):
     job_rank: str = Field(default="", description="职位在搜索结果中的排名序号")
     job_url: str = Field(default="", description="职位详情页完整 URL")
     company_url: str = Field(default="", description="公司主页完整 URL")
-    description: str = Field(default="", description="职位描述全文")
+    description: str = Field(
+        default="",
+        description="职位描述全文；BOSS 从列表侧栏 .job-detail-body p.desc 提取",
+    )
     first_seen_at: datetime = Field(
         description="首次采集到该职位的时间，upsert 时不更新"
     )

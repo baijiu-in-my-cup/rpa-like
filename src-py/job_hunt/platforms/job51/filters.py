@@ -1,5 +1,3 @@
-from pydantic import ValidationError
-
 from job_hunt.schemas import FilterConfig
 
 CITY_SLUGS = {
@@ -49,6 +47,16 @@ EDUCATION_CODES = {
     "硕士": "ed05",
     "博士": "ed06",
     "无学历要求": "ed07",
+}
+
+COMPANY_SIZE_CODES = {
+    "少于50人": "cs01",
+    "50-150人": "cs02",
+    "150-500人": "cs03",
+    "500-1000人": "cs04",
+    "1000-5000人": "cs05",
+    "5000-10000人": "cs06",
+    "10000人以上": "cs07",
 }
 
 EXPERIENCE_CODES = {
@@ -145,6 +153,11 @@ def build_url(config: FilterConfig, city: str, page: int) -> str:
     if config.industry:
         parts.append(resolve_mapping(config.industry, INDUSTRY_CODES, "行业分类"))
     parts.append(ed_code)
+    # AI: 51job 公司规模是单选，页面下拉一次只能选一个；传多个时只取第一个
+    if config.company_size:
+        parts.append(
+            resolve_mapping(config.company_size[0], COMPANY_SIZE_CODES, "公司规模")
+        )
     for exp in config.experience:
         parts.append(resolve_mapping(exp, EXPERIENCE_CODES, "工作经验"))
 
@@ -159,25 +172,9 @@ def validate_config(config: FilterConfig) -> None:
     resolve_mapping(config.education, EDUCATION_CODES, "学历要求")
     if config.industry:
         resolve_mapping(config.industry, INDUSTRY_CODES, "行业分类")
+    if config.company_size:
+        resolve_mapping(config.company_size[0], COMPANY_SIZE_CODES, "公司规模")
     for city in config.cities:
         resolve_mapping(city, CITY_SLUGS, "城市")
     for exp in config.experience:
         resolve_mapping(exp, EXPERIENCE_CODES, "工作经验")
-
-
-def load_config(path: str) -> FilterConfig:
-    import json
-    import pathlib
-
-    config_path = pathlib.Path(path)
-    if not config_path.exists():
-        raise FileNotFoundError(f"配置文件不存在：{config_path}")
-
-    raw = json.loads(config_path.read_text(encoding="utf-8"))
-    try:
-        config = FilterConfig(**raw)
-    except ValidationError as e:
-        raise ValueError(f"配置文件字段校验失败：{e}") from e
-
-    validate_config(config)
-    return config

@@ -6,6 +6,9 @@ from datetime import datetime
 from typing import cast
 
 from loguru import logger
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from sqlalchemy import MetaData, Table, func, inspect, select, text
 from sqlalchemy.engine import URL
 
@@ -19,6 +22,7 @@ NEW_JOB_COLUMNS = {
     "title",
     "salary",
     "area",
+    "detail_address",
     "experience",
     "degree",
     "company_id",
@@ -122,7 +126,8 @@ class JobStore:
                 text(
                     """
                     INSERT INTO jobs_new (
-                        platform, job_id, title, salary, area, experience, degree,
+                        platform, job_id, title, salary, area, detail_address,
+                        experience, degree,
                         company_id, company_name, company_nature, company_size,
                         publish_time, job_rank, job_url, company_url, description,
                         first_seen_at, last_seen_at, collected_from,
@@ -130,7 +135,7 @@ class JobStore:
                         hr_name, job_tags, raw_context, action_state
                     )
                     SELECT
-                        '51job', job_id, title, salary, area, experience, degree,
+                        '51job', job_id, title, salary, area, '', experience, degree,
                         company_id, company_name, company_nature, company_size,
                         publish_time, job_rank, job_url, company_url, description,
                         first_seen_at, last_seen_at, collected_from,
@@ -224,10 +229,6 @@ class JobStore:
             writer.writerows(rows)
 
     def export_excel(self, output_path: str) -> None:
-        from openpyxl import Workbook
-        from openpyxl.styles import Alignment, Font, PatternFill
-        from openpyxl.utils import get_column_letter
-
         target = pathlib.Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         rows = [self._row_to_dict(row) for row in self._ordered_rows()]
@@ -242,6 +243,7 @@ class JobStore:
             "title",
             "salary",
             "area",
+            "detail_address",
             "experience",
             "degree",
             "company_name",
@@ -263,6 +265,7 @@ class JobStore:
             "title": "职位名称",
             "salary": "薪资",
             "area": "工作地点",
+            "detail_address": "工作地址全文",
             "experience": "经验要求",
             "degree": "学历",
             "company_name": "公司名称",
@@ -284,6 +287,7 @@ class JobStore:
             "title": 28,
             "salary": 14,
             "area": 18,
+            "detail_address": 40,
             "experience": 12,
             "degree": 10,
             "company_name": 24,
