@@ -1,6 +1,6 @@
 from pydantic import ValidationError
 
-from job_hunt.models import FilterConfig
+from job_hunt.schemas import FilterConfig
 
 CITY_SLUGS = {
     "北京": "beijing",
@@ -153,6 +153,8 @@ def build_url(config: FilterConfig, city: str, page: int) -> str:
 
 
 def validate_config(config: FilterConfig) -> None:
+    if config.platform != "51job":
+        raise ValueError(f"当前采集器仅支持 platform=51job，收到：{config.platform}")
     resolve_mapping(config.publish_time, PUBLISH_TIME_CODES, "发布时间")
     resolve_mapping(config.education, EDUCATION_CODES, "学历要求")
     if config.industry:

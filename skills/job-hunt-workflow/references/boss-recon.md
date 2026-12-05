@@ -30,9 +30,10 @@
 
 ## 二、时间语义（关键差异）
 
-- 列表卡片与详情面板**均未发现发布时间字段**。
-- 唯一时间信号是 HR 活跃度：`刚刚活跃`。此前微信小程序抓包也只拿到 `geekGetJob?tag=1`，时间字段为空。
-- 结论：BOSS Web 无法提供与 51job `sensorsdata.jobTime`（精确到秒的发布时间）对等的数据。可用的替代是 **HR 活跃度**，语义为"HR 最近上线时间"，反映岗位被响应的可能性，而非岗位发布的新旧。
+- 列表响应 `wapi/zpgeek/pc/recommend/job/list.json` 与详情接口 `wapi/zpgeek/job/detail.json` **均无发布时间/更新时间字段**。
+- 详情页 HTML 存在页面更新时间：可见文本 `页面更新时间：2026-12-04`；同时有 JSON-LD `upDate = 2026-12-04T18:35:52` 与 meta `bytedance:lrDate_time`/`bytedance:updated_time`，三者一致。
+- HR 活跃度 `刚刚活跃` 仍可采集，但语义是“HR 最近上线时间”，不是岗位发布时间。
+- 结论：BOSS Web 无法提供与 51job `sensorsdata.jobTime` 对等的严格发布时间；`publish_time` 留空，页面更新时间写入 `job_update_time`，HR 活跃度写入 `hr_active_status`。
 - 这正好对应用户已放弃"最新岗位"后的新目标：利用 BOSS 的 HR 活跃度筛选可沟通岗位。
 
 ## 三、筛选控件

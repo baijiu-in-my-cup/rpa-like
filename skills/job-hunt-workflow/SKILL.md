@@ -65,7 +65,7 @@ uv run python -m job_hunt.cli export-excel
 
 采集源是 51job 旧版列表页（`jobs.51job.com`）。字段提取全部用 Playwright locator 逐张卡片读取，不注入 JS：`sensorsdata` 属性提供结构化主干，`p.info`/`p.order`/`p.text` 补充可见文本。字段定义与来源见 `references/schema.md`。
 
-数据库按 `job_id` 做 upsert：首次出现记 `first_seen_at`，重复出现更新 `last_seen_at` 和可能变化的 `publish_time`（HR 刷新所致）。因此多轮采集不会重复入库，且能追踪岗位存续。
+数据库使用 `src-py/database` 的同步 SQLite/SQLAlchemy 引擎，按 `(platform, job_id)` 做 upsert：首次出现记 `first_seen_at`，重复出现更新 `last_seen_at` 和可能变化的 `publish_time`（HR 刷新所致）。BOSS 无发布时间时 `publish_time` 留空，改用 `job_update_time` 保存页面更新时间。采集器通过 `iter_collect()` 在岗位入库后 yield `candidate` 事件，批次结束 yield `batch_done` 事件；`interactions` 表记录后续对岗位的聊天/投递动作。
 
 ## 已知限制
 

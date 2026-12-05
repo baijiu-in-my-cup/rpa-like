@@ -1,13 +1,15 @@
 import json
 import random
 import time
+from collections.abc import Iterator
 from datetime import datetime
 from urllib.parse import urlsplit, urlunsplit
 
+from loguru import logger
 from rebrowser_playwright.sync_api import Locator, Page
 
 from job_hunt.filters import build_url
-from job_hunt.models import CollectBatch, FilterConfig, JobPosting
+from job_hunt.schemas import CollectBatch, CollectEvent, FilterConfig, JobPosting
 from job_hunt.storage import JobStore
 
 CARD_SELECTOR = "div.e[sensorsdata]"
@@ -40,7 +42,9 @@ def clean_url(url: str) -> str:
     return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
 
 
-def extract_jobs(page: Page, source_url: str) -> tuple[list[JobPosting], bool]:
+def extract_jobs(
+    page: Page, source_url: str, platform: str = "51job"
+) -> tuple[list[JobPosting], bool]:
     """用 Playwright locator 逐张卡片提取，不注入 JS。"""
     collected_at = datetime.now().astimezone()
     cards = page.locator(CARD_SELECTOR).all()
@@ -64,6 +68,7 @@ def extract_jobs(page: Page, source_url: str) -> tuple[list[JobPosting], bool]:
 
         jobs.append(
             JobPosting(
+                platform=platform,
                 job_id=job_id,
                 title=sd.get("jobTitle") or _text(title_el),
                 salary=sd.get("jobSalary", ""),
@@ -163,10 +168,13 @@ def random_pause(config: FilterConfig) -> float:
     return delay
 
 
-def collect(page: Page, config: FilterConfig, store: JobStore) -> CollectBatch:
+def iter_collect(
+    page: Page, config: FilterConfig, store: JobStore
+) -> Iterator[CollectEvent]:
     started_at = datetime.now().astimezone()
     batch = CollectBatch(
-        batch_id=started_at.strftime("%Y%m%d-%H%M-collect"),
+        batch_id=started_at.strftime(f"%Y%m%d-%H%M-{config.platform}"),
+        platform=config.platform,
         started_at=started_at,
         filter_config=config,
     )
@@ -182,26 +190,25 @@ def collect(page: Page, config: FilterConfig, store: JobStore) -> CollectBatch:
             for attempt in range(1, MAX_EMPTY_RELOADS + 1):
                 if loaded:
                     break
-                print(
-                    f"  [reload {attempt}/{MAX_EMPTY_RELOADS}] 空结果，刷新当前页：{url}",
-                    flush=True,
+                logger.info(
+                    f"[reload {attempt}/{MAX_EMPTY_RELOADS}] 空结果，刷新当前页：{url}"
                 )
                 loaded = load_page(page, url, config, reload=True)
 
             if not loaded:
                 consecutive_empty += 1
-                print(
-                    f"  [skip] 刷新 {MAX_EMPTY_RELOADS} 次仍空，跳过该页（连续 {consecutive_empty}/{MAX_CONSECUTIVE_EMPTY}）：{url}",
-                    flush=True,
+                logger.info(
+                    f"[skip] 刷新 {MAX_EMPTY_RELOADS} 次仍空，跳过该页"
+                    f"（连续 {consecutive_empty}/{MAX_CONSECUTIVE_EMPTY}）：{url}"
                 )
                 if consecutive_empty >= MAX_CONSECUTIVE_EMPTY:
-                    print("  [end] 连续多页无数据，判定列表结束", flush=True)
+                    logger.info("[end] 连续多页无数据，判定列表结束")
                     break
                 continue
 
             consecutive_empty = 0
-            jobs, has_more = extract_jobs(page, url)
-            print(f"  page={page_num} url={url} jobs={len(jobs)}", flush=True)
+            jobs, has_more = extract_jobs(page, url, config.platform)
+            logger.info(f"page={page_num} url={url} jobs={len(jobs)}")
             if not jobs:
                 break
 
@@ -212,11 +219,35 @@ def collect(page: Page, config: FilterConfig, store: JobStore) -> CollectBatch:
                     batch.new_count += 1
                 else:
                     batch.updated_count += 1
+                yield CollectEvent(
+                    event_type="candidate",
+                    message=f"platform={config.platform} page={page_num} "
+                    f"job_id={job.job_id} result={result}",
+                    platform=config.platform,
+                    job=job,
+                )
 
             # AI: 真正的终止信号：分页控件没有「下一页」了
             if not has_more:
-                print("  [end] 分页控件无「下一页」，判定列表结束", flush=True)
+                logger.info("[end] 分页控件无「下一页」，判定列表结束")
                 break
 
     store.save_batch(batch)
+    yield CollectEvent(
+        event_type="batch_done",
+        message=f"platform={config.platform} batch={batch.batch_id} "
+        f"collected={batch.collected_count} new={batch.new_count} "
+        f"updated={batch.updated_count}",
+        platform=config.platform,
+        batch=batch,
+    )
+
+
+def collect(page: Page, config: FilterConfig, store: JobStore) -> CollectBatch:
+    batch: CollectBatch | None = None
+    for event in iter_collect(page, config, store):
+        if event.batch is not None:
+            batch = event.batch
+    if batch is None:
+        raise RuntimeError("采集未产生 batch_done 事件")
     return batch

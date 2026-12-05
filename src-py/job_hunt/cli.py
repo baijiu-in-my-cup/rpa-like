@@ -2,11 +2,12 @@ import argparse
 import os
 import pathlib
 
+from loguru import logger
 from rebrowser_playwright.sync_api import sync_playwright
 
-from job_hunt.collector import collect
+from job_hunt.collector import iter_collect
 from job_hunt.filters import build_url, load_config, validate_config
-from job_hunt.models import FilterConfig
+from job_hunt.schemas import FilterConfig
 from job_hunt.storage import JobStore
 
 
@@ -28,6 +29,7 @@ CDP_URL = "http://127.0.0.1:9222"
 
 # AI: CLI 参数名 -> FilterConfig 字段名，用于把命令行覆盖应用到配置
 OVERRIDE_FIELDS = {
+    "platform": "platform",
     "city": "cities",
     "publish_time": "publish_time",
     "education": "education",
@@ -53,6 +55,7 @@ def add_filter_args(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="完全不读取 JSON，仅用内置默认值 + 本次命令行参数运行",
     )
+    parser.add_argument("--platform", help="采集平台，当前仅支持 51job；缺省取配置值")
     parser.add_argument(
         "--city",
         action="append",
@@ -112,35 +115,43 @@ def run_collect(args: argparse.Namespace) -> None:
         browser = p.chromium.connect_over_cdp(CDP_URL)
         context = browser.contexts[0]
         page = context.pages[0] if context.pages else context.new_page()
-        batch = collect(page, config, store)
+        batch = None
+        for event in iter_collect(page, config, store):
+            if event.event_type == "candidate":
+                logger.debug(event.message)
+            elif event.batch is not None:
+                batch = event.batch
         browser.close()
 
-    print(
-        f"batch={batch.batch_id} collected={batch.collected_count} new={batch.new_count} updated={batch.updated_count}"
+    if batch is None:
+        raise RuntimeError("采集未产生 batch_done 事件")
+    logger.info(
+        f"batch={batch.batch_id} collected={batch.collected_count} "
+        f"new={batch.new_count} updated={batch.updated_count}"
     )
-    print(f"total_in_db={store.count()}")
+    logger.info(f"total_in_db={store.count()}")
     store.close()
 
 
 def run_preview(args: argparse.Namespace) -> None:
     config = resolve_config(args)
-    print(config.model_dump_json())
+    logger.info(config.model_dump_json())
     for city in config.cities:
         for page_num in range(config.page_start, config.page_end + 1):
-            print(build_url(config, city, page_num))
+            logger.info(build_url(config, city, page_num))
 
 
 def run_export(args: argparse.Namespace) -> None:
     store = JobStore(args.db)
     store.export_jsonl(args.output)
-    print(f"exported={store.count()} to={args.output}")
+    logger.info(f"exported={store.count()} to={args.output}")
     store.close()
 
 
 def run_export_excel(args: argparse.Namespace) -> None:
     store = JobStore(args.db)
     store.export_excel(args.output)
-    print(f"exported={store.count()} to={args.output}")
+    logger.info(f"exported={store.count()} to={args.output}")
     store.close()
 
 
